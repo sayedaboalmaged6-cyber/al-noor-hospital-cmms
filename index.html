@@ -295,8 +295,8 @@
     </section>
 
     <footer class="no-print">
-      <span>التعديلات تُحفظ على متصفحك فقط • يمكن إيقاف/تفعيل هذا الرابط عن بُعد من <code>status.json</code></span>
-      <span>إعداد: <strong id="ftr-eng">م. سيد أبوالمجد</strong> — <span id="ftr-phone" class="mono">01066093175</span></span>
+      <span>جميع البيانات محفوظة مؤقتًا على هذا الجهاز للعرض والتجربة</span>
+      <span>إعداد: <strong id="ftr-eng">م. سيد أبوالمجد</strong> — مهندس أجهزة طبية • <span id="ftr-phone" class="mono">01066093175</span></span>
     </footer>
   </div>
 
@@ -747,6 +747,26 @@
       document.getElementById('s-phone').value = state.settings.phone || '';
       show('set-modal');
     }
+    const urlParams = new URLSearchParams(window.location.search);
+    const isAdminMode = urlParams.get('mode') === 'admin';
+    const urlHospital = (urlParams.get('h') || '').trim();
+
+    function getClientUrl() {
+      const base = window.location.origin + window.location.pathname;
+      const name = (state.settings.facility || '').trim();
+      return name ? `${base}?h=${encodeURIComponent(name)}` : base;
+    }
+
+    async function copyClientLink() {
+      const link = getClientUrl();
+      try {
+        await navigator.clipboard.writeText(link);
+        toast('تم نسخ رابط العميل النظيف (بدون زر التخصيص) ✓');
+      } catch {
+        prompt('انسخ رابط العميل من هنا:', link);
+      }
+    }
+
     function saveSettings(e) {
       e.preventDefault();
       state.settings = {
@@ -754,7 +774,8 @@
         engineer: document.getElementById('s-eng').value.trim(),
         phone: document.getElementById('s-phone').value.trim()
       };
-      hide('set-modal'); render(); toast('تم تحديث بيانات المستشفى ✓');
+      hide('set-modal'); render();
+      toast('تم التحديث! اضغط «نسخ رابط العميل» لإرساله على واتساب ✓');
     }
     function resetDemo() {
       state = defaultState(); save(); hide('set-modal'); render(); toast('تمت استعادة الـ 25 جهاز ✓');
@@ -766,7 +787,8 @@
       document.getElementById('lock-owner').textContent = remoteCfg.engineer_name || 'م. سيد أبوالمجد';
       const phone = remoteCfg.contact_phone || '01066093175';
       document.getElementById('lock-phone').textContent = phone;
-      const msg = encodeURIComponent(`مرحبًا ${remoteCfg.engineer_name || 'م. سيد'}، نرغب في تفعيل/تجديد رابط نظام صيانة الأجهزة لـ ${remoteCfg.hospital_name}.`);
+      const displayName = urlHospital || remoteCfg.hospital_name || 'المستشفى';
+      const msg = encodeURIComponent(`مرحبًا ${remoteCfg.engineer_name || 'م. سيد'}، نرغب في تفعيل/تجديد رابط نظام صيانة الأجهزة لـ ${displayName}.`);
       document.getElementById('lock-wa').href = `https://wa.me/20${phone.replace(/^0/, '')}?text=${msg}`;
       hide('app');
       show('lock-screen');
@@ -786,11 +808,20 @@
         // If opened locally without server, continue in normal mode
       }
 
-      if (remoteCfg.active === false) {
+      if (urlHospital) {
+        state.settings.facility = urlHospital;
+      }
+
+      if (isAdminMode) {
+        show('btn-customize');
+        show('btn-copy-client');
+      }
+
+      if (remoteCfg.active === false && !isAdminMode) {
         showLockScreen(remoteCfg.lock_message);
         return;
       }
-      if (remoteCfg.expires_at && daysTo(remoteCfg.expires_at) < 0) {
+      if (remoteCfg.expires_at && daysTo(remoteCfg.expires_at) < 0 && !isAdminMode) {
         showLockScreen(`انتهت صلاحية هذا الرابط بتاريخ ${remoteCfg.expires_at}. برجاء التواصل للتجديد وإعادة التفعيل.`);
         return;
       }
