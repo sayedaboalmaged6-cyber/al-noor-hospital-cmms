@@ -778,11 +778,9 @@
         if (res.ok) {
           const data = await res.json();
           remoteCfg = { ...remoteCfg, ...data };
-          if (!localStorage.getItem(KEY)) {
-            state.settings.facility = remoteCfg.hospital_name || state.settings.facility;
-            state.settings.engineer = remoteCfg.engineer_name || state.settings.engineer;
-            state.settings.phone = remoteCfg.contact_phone || state.settings.phone;
-          }
+          state.settings.facility = remoteCfg.hospital_name || state.settings.facility;
+          state.settings.engineer = remoteCfg.engineer_name || state.settings.engineer;
+          state.settings.phone = remoteCfg.contact_phone || state.settings.phone;
         }
       } catch (err) {
         // If opened locally without server, continue in normal mode
