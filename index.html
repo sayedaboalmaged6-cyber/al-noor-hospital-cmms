@@ -196,7 +196,8 @@
         </div>
       </div>
       <div class="actions">
-        <button onclick="openSettings()">تخصيص باسم المستشفى</button>
+        <button id="btn-customize" class="hidden" onclick="openSettings()">تخصيص باسم المستشفى</button>
+        <button id="btn-copy-client" class="hidden btn-ok" onclick="copyClientLink()">نسخ رابط العميل</button>
         <button class="btn-err" onclick="openTicketModal()">+ بلاغ عطل</button>
         <button class="btn-primary" onclick="openDeviceModal()">+ إضافة جهاز</button>
       </div>
